@@ -1,0 +1,15 @@
+[
+  {
+    "customerId": "customer_123",
+    "repo": "your-org/your-test-repo",
+    "deliveryId": "5f0c2d10-b6e1-11f1-8a4c-6f3e2a1b9c00",
+    "action": "opened",
+    "issueId": "3456789044",
+    "number": 44,
+    "title": "Password reset email never arrives",
+    "url": "https://github.com/your-org/your-test-repo/issues/44",
+    "state": "open",
+    "updatedAt": "2026-12-09T16:20:00Z",
+    "receipt": { "channel": "C0123456789", "ts": "1796833200.000100" }
+  }
+]

@@ -1,0 +1,5 @@
+.env
+routes.local.json
+checkpoint.local.json
+data/
+node_modules/

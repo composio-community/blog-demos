@@ -1,0 +1,7 @@
+[
+  {
+    "customerId": "customer_123",
+    "repo": "your-org/your-test-repo",
+    "slackChannelId": "C0123456789"
+  }
+]

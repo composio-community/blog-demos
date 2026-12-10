@@ -1,0 +1,24 @@
+{
+  "id": "msg_synthetic_opened",
+  "timestamp": "2026-12-10T10:00:01.000Z",
+  "type": "composio.trigger.message",
+  "metadata": {
+    "log_id": "log_synthetic_opened",
+    "trigger_slug": "GITHUB_ISSUE_ADDED_EVENT",
+    "toolkit_slug": "github",
+    "trigger_id": "ti_synthetic_opened",
+    "connected_account_id": "ca_synthetic_github",
+    "auth_config_id": "ac_synthetic_github",
+    "user_id": "customer_123"
+  },
+  "data": {
+    "action": "opened",
+    "createdAt": "2026-12-10T10:00:00Z",
+    "createdBy": "octocat",
+    "description": "Customers with large carts see a spinner and then a 504 on /checkout.",
+    "issue_id": 3456789012,
+    "number": 42,
+    "title": "Checkout page times out for carts with more than 50 items",
+    "url": "https://github.com/your-org/your-test-repo/issues/42"
+  }
+}

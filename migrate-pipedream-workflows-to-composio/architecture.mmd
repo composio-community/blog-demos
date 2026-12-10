@@ -1,0 +1,18 @@
+flowchart TD
+    GH["Customer's GitHub repo"]
+    subgraph C1["Composio"]
+        T1["New issue trigger<br/>Webhook within seconds"]
+        T2["Issue events trigger<br/>Closed and reopened, checked every minute"]
+    end
+    subgraph APP["Your app"]
+        RX["Receiver<br/>Check the signature, find the customer"]
+        DB["One transaction<br/>Record the event, update the issue, queue a message"]
+        WK["Worker<br/>Send it, record sent, rejected or uncertain"]
+    end
+    subgraph C2["Composio"]
+        TOOL["SLACK_SEND_MESSAGE<br/>Uses the customer's Slack account"]
+    end
+    SL["Customer's Slack channel"]
+    GH --> T1 --> RX
+    GH --> T2 --> RX
+    RX --> DB --> WK --> TOOL --> SL
