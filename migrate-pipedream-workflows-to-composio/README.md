@@ -2,28 +2,6 @@
 
 This demo rebuilds a customer-facing GitHub-to-Slack workflow on Composio. When an issue in a customer's GitHub repo is opened, closed or reopened, the app updates a support record, and a worker posts the change to that customer's Slack channel. It includes the original Pipedream workflow steps, the Composio version, tests and a local dashboard, and it goes with the guide *Migrating from Pipedream Workflows to Composio*.
 
-## Try the demo without accounts
-
-Use Node.js 24 or newer. From this folder, run:
-
-```bash
-npm ci
-npm run demo
-```
-
-The demo sends signed webhooks in Composio's format, built from real captured payloads, through the real receiver, and a fake Slack stands in for the Slack tool, so you don't need any accounts or keys. It prints what happens at each step and saves its database under `data/demo/`.
-
-Expected results: a resent webhook is caught as a duplicate, an unknown trigger and a bad signature are turned away, an alert Pipedream already sent isn't sent again, a Slack reply that comes back after the timeout stays `uncertain` and isn't resent, and a rate-limited message waits and then goes out.
-
-To run the tests and the type check:
-
-```bash
-npm test
-npm run typecheck
-```
-
-See [test coverage and live validation](VALIDATION.md) for what these checks cover.
-
 ## How it works
 
 ![Two Composio triggers send GitHub issue events to the app, which records them and queues Slack messages that a worker posts through Composio](architecture.png)
@@ -44,13 +22,14 @@ The receiver never posts to Slack itself. Composio counts a webhook as delivered
 
 ## Run with GitHub and Slack
 
-You need a Composio project, a test GitHub repo, a Slack workspace with a test channel, and a way to reach your laptop over HTTPS. We used `cloudflared tunnel --url http://localhost:3000`.
+You need Node.js 24 or newer, a Composio project, a test GitHub repo, a Slack workspace with a test channel, and a way to reach your laptop over HTTPS. We used `cloudflared tunnel --url http://localhost:3000`.
 
 ### 1. Set up Composio once
 
 Create a Composio project and copy its API key. Then add an auth config for GitHub and one for Slack. Composio's managed apps work for testing, and with your own OAuth app customers see your name on the consent screen.
 
 ```bash
+npm ci
 cp .env.example .env
 ```
 

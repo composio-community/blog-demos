@@ -8,10 +8,9 @@ From this folder, run:
 npm ci
 npm test
 npm run typecheck
-npm run demo
 ```
 
-Last run on December 10, 2026 with Node.js 26.9.0, `@composio/core` 0.34.0 and TypeScript 7.0.2: **25 tests passed**, the type check was clean and the demo passed. The tests build webhooks from payloads captured from real Composio triggers, sign them the way Composio does and pass them through the real `composio.triggers.parse`. Slack is replaced by a fake, so nothing calls GitHub, Slack or the Composio API.
+Last run on December 10, 2026 with Node.js 26.9.0, `@composio/core` 0.34.0 and TypeScript 7.0.2: **25 tests passed** and the type check was clean. The tests build webhooks from payloads captured from real Composio triggers, sign them the way Composio does and pass them through the real `composio.triggers.parse`. Slack is replaced by a fake, so nothing calls GitHub, Slack or the Composio API.
 
 | Area | Coverage |
 | --- | --- |
