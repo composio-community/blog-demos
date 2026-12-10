@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support tickets · Gmail to Linear and Slack</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Gmail to Linear and Slack · Local only</p>
+      <h1>Support tickets</h1>
+      <p>Each email thread, its Linear issue and what happened to each job, read from the app's database every 5 seconds.</p>
+    </header>
+    <p id="status" role="status">Loading…</p>
+    <div id="counts" class="counts"></div>
+    <section>
+      <h2>Tickets</h2>
+      <div id="tickets"></div>
+    </section>
+    <section>
+      <h2>Jobs</h2>
+      <div id="jobs"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[
+  {
+    "teamId": "acme-support-team",
+    "messageId": "18c1e7d2a4b6c8e0",
+    "threadId": "18c1e7d2a4b6c8e0",
+    "from": "Sam Buyer <sam@buyer.example>",
+    "subject": "Refund still not showing on my card",
+    "receivedAt": "2026-12-09T15:40:00Z",
+    "kind": "issue",
+    "linear": {
+      "id": "3e8a1f20-5c4d-4b7a-9e61-0f2d3c4b5a69",
+      "identifier": "SUP-41",
+      "url": "https://linear.app/acme/issue/SUP-41/refund-still-not-showing-on-my-card"
+    },
+    "slack": { "channel": "C0123456789", "ts": "1796831000.000200" }
+  }
+]

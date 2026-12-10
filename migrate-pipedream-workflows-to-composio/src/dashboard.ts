@@ -15,7 +15,7 @@ const server = createServer((req, res) => {
   const reply = (status: number, type: string, body: string | Buffer) => {
     res.writeHead(status, {
       "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff",
-      "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+      "content-security-policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
     });
     res.end(body);
   };

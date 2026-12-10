@@ -1,0 +1,29 @@
+{
+  "name": "migrate-pipedream-gmail-linear-slack",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "register-webhook": "node --env-file=.env scripts/register-webhook.ts",
+    "connect": "node --env-file=.env scripts/connect.ts",
+    "routes": "node --env-file=.env scripts/load-routes.ts",
+    "start": "node --env-file=.env src/server.ts",
+    "worker": "node --env-file=.env src/run-worker.ts",
+    "dashboard": "node --env-file=.env src/dashboard.ts",
+    "import-checkpoint": "node --env-file=.env scripts/import-checkpoint.ts",
+    "inspect": "node --env-file=.env scripts/inspect.ts",
+    "inbox-off": "node --env-file=.env scripts/turn-off-inbox.ts",
+    "linear-teams": "node --env-file=.env scripts/linear-teams.ts"
+  },
+  "dependencies": {
+    "@composio/core": "0.34.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

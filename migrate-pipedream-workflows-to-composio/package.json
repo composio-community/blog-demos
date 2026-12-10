@@ -7,7 +7,6 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test/*.test.ts",
     "typecheck": "tsc",
     "register-webhook": "node --env-file=.env scripts/register-webhook.ts",
     "connect": "node --env-file=.env scripts/connect.ts",

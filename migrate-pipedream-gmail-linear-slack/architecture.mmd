@@ -1,0 +1,19 @@
+flowchart TD
+    GM["Support inbox in Gmail"]
+    subgraph C1["Composio"]
+        T["Gmail trigger<br/>New email matching the inbox query"]
+    end
+    subgraph APP["Your app"]
+        RX["Receiver<br/>Check the signature, find the team"]
+        DB["One transaction<br/>Record the email, open or update the ticket, queue a job"]
+        WK["Worker<br/>Linear first, then Slack for new tickets"]
+    end
+    subgraph C2["Composio"]
+        LIN["Linear GraphQL tool<br/>New issue or comment, with an ID the app chose"]
+        TOOL["SLACK_SEND_MESSAGE"]
+    end
+    LINEAR["Team's Linear"]
+    SL["Team's Slack channel"]
+    GM --> T --> RX --> DB --> WK
+    WK --> LIN --> LINEAR
+    WK --> TOOL --> SL

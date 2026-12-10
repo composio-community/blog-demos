@@ -1,0 +1,8 @@
+[
+  {
+    "teamId": "acme-support-team",
+    "gmailQuery": "to:support@acme.example",
+    "linearTeamId": "9f1c2e4a-7b3d-4c5e-8f60-1a2b3c4d5e6f",
+    "slackChannelId": "C0123456789"
+  }
+]

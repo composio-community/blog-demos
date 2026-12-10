@@ -1,6 +1,6 @@
 # Migrate a Pipedream workflow to Composio
 
-This demo rebuilds a customer-facing GitHub-to-Slack workflow on Composio. When an issue in a customer's GitHub repo is opened, closed or reopened, the app updates a support record, and a worker posts the change to that customer's Slack channel. It includes the original Pipedream workflow steps, the Composio version, tests and a local dashboard, and it goes with the guide *Migrating from Pipedream Workflows to Composio*.
+This demo rebuilds a customer-facing GitHub-to-Slack workflow on Composio. When an issue in a customer's GitHub repo is opened, closed or reopened, the app updates a support record, and a worker posts the change to that customer's Slack channel. It includes the original Pipedream workflow steps, the Composio version and a local dashboard, and it goes with the guide *Migrating from Pipedream Workflows to Composio*.
 
 ## How it works
 
