@@ -15,6 +15,7 @@
     "after:webhook": "node --env-file=.env after-composio/webhook.mjs",
     "after:setup": "node --env-file=.env after-composio/setup.mjs",
     "after:start": "node --env-file=.env after-composio/server.mjs",
+    "after:reconcile": "node --env-file=.env after-composio/reconcile.mjs",
     "switch": "node provider.mjs"
   },
   "dependencies": {

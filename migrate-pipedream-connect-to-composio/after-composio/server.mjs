@@ -2,26 +2,26 @@
 // Usage: node --env-file=.env after-composio/server.mjs
 import { createServer } from 'node:http';
 import { composio, loadState } from './client.mjs';
+import { createLinearIssue } from './linear.mjs';
 import { activeProvider } from '../provider.mjs';
+import { claim, complete, release, issueKey } from '../ledger.mjs';
 
 const PORT = Number(process.env.PORT ?? 3407);
-const seen = new Set(); // webhook-id values already handled. A real app stores these in its database.
+const seen = new Set(); // webhook-id values seen by this process, to answer redeliveries quickly
 
 async function handle(route, issue) {
     // The payload is Composio's normalized event, not GitHub's webhook body.
-    const result = await composio.tools.execute('LINEAR_CREATE_LINEAR_ISSUE', {
-        userId: route.userId,
-        connectedAccountId: route.linearAccountId,
-        version: route.linearVersion,
-        arguments: {
-            team_id: route.linearTeamId,
-            title: `[GitHub #${issue.number}] ${issue.title}`,
-            description: `${issue.description ?? ''}\n\nFrom ${issue.url}`
-        }
-    });
-    // A failed tool call does not throw. Check the flag.
-    if (!result.successful) throw new Error(`LINEAR_CREATE_LINEAR_ISSUE failed: ${result.error}`);
-    return { status: 'created', linear: result.data };
+    // Claim the issue first: Pipedream or the reconciliation job may already have handled it.
+    const key = issueKey(route.repo, issue.number);
+    if (!claim(key, 'composio')) return { status: 'already_processed' };
+    try {
+        const linear = await createLinearIssue(route, { number: issue.number, title: issue.title, body: issue.description, url: issue.url });
+        complete(key, linear.ticket_url);
+        return { status: 'created', linear };
+    } catch (error) {
+        release(key); // let a retry or the reconciliation job try again
+        throw error;
+    }
 }
 
 createServer((req, res) => {

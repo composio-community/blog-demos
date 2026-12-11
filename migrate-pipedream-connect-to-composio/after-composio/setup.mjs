@@ -41,7 +41,8 @@ const state = loadState();
 state[trigger.triggerId] = {
     userId, repo: values.repo,
     githubAccountId: accounts.github, linearAccountId: accounts.linear,
-    linearTeamId: team.id, linearVersion: createIssue.version
+    linearTeamId: team.id, linearVersion: createIssue.version,
+    createdAt: new Date().toISOString() // the reconciliation job never looks further back than this
 };
 saveState(state);
 console.log(JSON.stringify({ trigger: trigger.triggerId, repo: values.repo, linearTeam: `${team.key} (${team.name})`,

@@ -4,10 +4,10 @@ import { createServer } from 'node:http';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { pd, loadState } from './client.mjs';
 import { activeProvider } from '../provider.mjs';
+import { claim, complete, release, issueKey } from '../ledger.mjs';
 
 const PORT = Number(process.env.PORT ?? 3407);
 const TOLERANCE_SECONDS = 300;
-const seen = new Set(); // GitHub delivery IDs already handled. A real app stores these in its database.
 
 // Pipedream signs each delivery: x-pd-signature is "t=<unix seconds>,v1=<hex HMAC-SHA256 of `${t}.${rawBody}`>".
 function verify(rawBody, header, signingKey) {
@@ -24,21 +24,27 @@ async function handle(route, event) {
     // repository field), even with emitOnDeploy set to false. Only accept events for the route's repository.
     if (event.repository?.full_name !== route.repo) return { status: 'ignored', reason: 'not_this_repository' };
     if (event.action !== 'opened') return { status: 'ignored', action: event.action };
-    const delivery = event.github_headers?.['x-github-delivery'];
-    if (seen.has(delivery)) return { status: 'duplicate' };
-    seen.add(delivery);
+    // Claim the issue first, so a redelivery or the other platform cannot create it twice.
+    const key = issueKey(route.repo, event.issue.number);
+    if (!claim(key, 'pipedream')) return { status: 'already_processed' };
 
-    const result = await pd.actions.run({
-        externalUserId: route.externalUserId,
-        id: 'linear-create-issue',
-        configuredProps: {
-            linearApp: { authProvisionId: route.linearAccountId },
-            teamId: route.linearTeamId,
-            title: `[GitHub #${event.issue.number}] ${event.issue.title}`,
-            description: `${event.issue.body ?? ''}\n\nFrom ${event.issue.html_url}`
-        }
-    });
-    return { status: 'created', linear: result.ret };
+    try {
+        const result = await pd.actions.run({
+            externalUserId: route.externalUserId,
+            id: 'linear-create-issue',
+            configuredProps: {
+                linearApp: { authProvisionId: route.linearAccountId },
+                teamId: route.linearTeamId,
+                title: `[GitHub #${event.issue.number}] ${event.issue.title}`,
+                description: `${event.issue.body ?? ''}\n\nFrom ${event.issue.html_url}`
+            }
+        });
+        complete(key, result.ret?.issue?.url);
+        return { status: 'created', linear: result.ret };
+    } catch (error) {
+        release(key);
+        throw error;
+    }
 }
 
 createServer((req, res) => {

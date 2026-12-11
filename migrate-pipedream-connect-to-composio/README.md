@@ -12,7 +12,11 @@ The app: each customer connects GitHub and Linear, and every new GitHub issue in
 | Create the Linear issue | `actions.run` of `linear-create-issue` | `tools.execute` of `LINEAR_CREATE_LINEAR_ISSUE` |
 | Verify a delivery | HMAC check of `x-pd-signature`, by hand | `composio.triggers.parse` |
 
-`provider.mjs` holds the flag that decides which platform serves each user, so both can run side by side during a migration.
+Three shared pieces make the migration safe:
+
+- `provider.mjs` holds the flag that decides which platform serves each user, so both can run side by side.
+- `ledger.mjs` records which GitHub issues already have a Linear issue. Both receivers claim an issue there before creating anything, so no issue is handled twice.
+- `after-composio/reconcile.mjs` finds issues that never arrived as a webhook and creates them.
 
 For Pipedream *workflows*, see [migrate-pipedream-workflows-to-composio](../migrate-pipedream-workflows-to-composio).
 
@@ -63,9 +67,18 @@ npm run after:setup -- --user demo-user-1 --repo owner/name
 # 4. Switch the user to Composio and start the receiver
 npm run switch -- --user demo-user-1 --to composio
 npm run after:start
+
+# 5. Catch anything the webhook missed. Add --dry-run to list without creating
+npm run after:reconcile
 ```
 
 A Composio project has one webhook subscription. Step 2 replaces any URL already registered, so use a test project.
+
+### Why the reconciliation job exists
+
+Composio retries a failed delivery four times over about 15 seconds, then stops. An issue opened while your receiver is down for longer never arrives. Pipedream redelivered in the same situation, so an app that leaned on that needs a replacement.
+
+`after-composio/reconcile.mjs` lists the repository's issues created since the trigger was set up, skips the ones in the ledger, and creates the rest. Run it on a schedule and after every outage. It only handles users who have been switched to Composio.
 
 ## Run both during a migration
 
@@ -102,6 +115,8 @@ Both versions were run against live GitHub and Linear accounts on December 11, 2
 | Same Composio delivery sent twice | Second one answered `duplicate` |
 | Receiver answers 500 to Composio | 4 attempts, about 2, 4 and 8 seconds apart, then none |
 | Receiver unreachable for 40 seconds | Composio did not redeliver. Pipedream did, about 25 seconds after it came back |
+| Reconciliation after those failures | Created the 3 missed issues, and nothing on a second run |
+| Reconciliation after a normal delivery | Created nothing |
 | `include_credentials` on Pipedream accounts | No credentials returned, for OAuth and API-key accounts, in development and production |
 
 Not tested: custom OAuth apps, and connections that expire or are revoked.
@@ -110,9 +125,9 @@ Not tested: custom OAuth apps, and connections that expire or are revoked.
 
 This is a demonstration, not a production service.
 
-- Routes and the provider flag live in local JSON files. Use your database.
-- Delivery IDs are remembered in memory, so a restart forgets them.
-- Composio's retry window is about 15 seconds. Add a reconciliation job if you cannot miss events during a restart.
+- Routes, the provider flag and the ledger live in local JSON files. Use your database, with a unique key on the ledger so two processes cannot claim the same issue.
+- The reconciliation job is a script you run. Schedule it yourself.
+- A claim that is never completed, for example after a crash mid-call, stays in the ledger and blocks that issue. Check for stale claims.
 - Pipedream delivers a signed sample event after a deploy. The receiver ignores events from any repository other than the route's, a fix that has not been re-run against a live sample event.
 
 Keep `.env` and the `*.local.json` files out of version control. `state.local.json` holds webhook signing keys.
