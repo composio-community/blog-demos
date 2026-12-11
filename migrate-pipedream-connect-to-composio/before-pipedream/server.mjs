@@ -40,7 +40,7 @@ async function handle(route, event) {
             }
         });
         complete(key, result.ret?.issue?.url);
-        return { status: 'created', linear: result.ret };
+        return { status: 'created', linear: result.ret?.issue?.url };
     } catch (error) {
         release(key);
         throw error;
@@ -59,13 +59,18 @@ createServer((req, res) => {
         const route = loadState()[req.headers['x-pd-emitter-id']];
         if (!route || !verify(rawBody, req.headers['x-pd-signature'], route.signingKey)) return send(401, { error: 'invalid_signature' });
 
+        const event = JSON.parse(rawBody);
+        // One log line per delivery: who it was for, which issue, and what the receiver did.
+        const reply = (outcome) => {
+            console.log(JSON.stringify({ user: route.externalUserId, issue: event.issue?.number, ...outcome }));
+            send(200, outcome);
+        };
+
         // During a migration both platforms deliver this event. Act only if this user is still on Pipedream.
-        if (activeProvider(route.externalUserId) !== 'pipedream') return send(200, { status: 'ignored', reason: 'user_moved_to_composio' });
+        if (activeProvider(route.externalUserId) !== 'pipedream') return reply({ status: 'ignored', reason: 'user_moved_to_composio' });
 
         try {
-            const outcome = await handle(route, JSON.parse(rawBody));
-            console.log(JSON.stringify({ trigger: req.headers['x-pd-emitter-id'], ...outcome }));
-            send(200, outcome);
+            reply(await handle(route, event));
         } catch (error) {
             console.error(error);
             send(500, { error: 'failed' });
