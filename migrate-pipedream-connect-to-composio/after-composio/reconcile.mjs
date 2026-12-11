@@ -3,7 +3,7 @@
 // the receiver is down for longer is not sent again, so run this on a schedule and after every outage.
 // Usage: node --env-file=.env after-composio/reconcile.mjs [--since 2026-12-11T11:00:00Z] [--dry-run]
 import { parseArgs } from 'node:util';
-import { composio, loadState } from './client.mjs';
+import { loadState, sessionFor } from './client.mjs';
 import { createLinearIssue } from './linear.mjs';
 import { activeProvider } from '../provider.mjs';
 import { claim, complete, has, release, issueKey } from '../ledger.mjs';
@@ -11,11 +11,12 @@ import { claim, complete, has, release, issueKey } from '../ledger.mjs';
 const { values } = parseArgs({ options: { since: { type: 'string' }, 'dry-run': { type: 'boolean' } } });
 
 async function issuesCreatedSince(route, since) {
+    const session = await sessionFor(route);
     const found = [];
     for (let page = 1; ; page++) {
         // GitHub's `since` filters on the update time, so filter on created_at below as well.
-        const response = await composio.tools.proxyExecute({
-            connectedAccountId: route.githubAccountId,
+        const response = await session.proxyExecute({
+            toolkit: 'github',
             endpoint: `/repos/${route.repo}/issues`,
             method: 'GET',
             parameters: [

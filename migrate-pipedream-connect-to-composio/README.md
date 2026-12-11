@@ -6,10 +6,11 @@ The app: each customer connects GitHub and Linear, and every new GitHub issue in
 
 | Part of the app | `before-pipedream/` | `after-composio/` |
 | --- | --- | --- |
-| Connect an account | `tokens.create` + Connect Link | `connectedAccounts.link` |
-| Team picker | `proxy.post` to Linear's GraphQL API | `tools.proxyExecute`, same query |
+| Act as a user | `externalUserId` and the account ID on every call | A session per user, with their accounts pinned |
+| Connect an account | `tokens.create` + Connect Link | `session.authorize` |
+| Team picker | `proxy.post` to Linear's GraphQL API | `session.proxyExecute`, same query |
 | New-issue trigger | `triggers.deploy` of `github-new-or-updated-issue`, one webhook URL and signing key per trigger | `triggers.create` of `GITHUB_ISSUE_ADDED_EVENT`, one webhook URL and secret per project |
-| Create the Linear issue | `actions.run` of `linear-create-issue` | `tools.execute` of `LINEAR_CREATE_LINEAR_ISSUE` |
+| Create the Linear issue | `actions.run` of `linear-create-issue` | `session.execute` of `LINEAR_CREATE_LINEAR_ISSUE` |
 | Verify a delivery | HMAC check of `x-pd-signature`, by hand | `composio.triggers.parse` |
 
 Three shared pieces make the migration safe:
@@ -108,9 +109,9 @@ The Composio receiver also checks that each event's user ID matches the user who
 
 - **Users reconnect.** Pipedream does not return stored credentials, so each user connects each app again through Composio.
 - **IDs change.** Accounts go from `apn_...` to `ca_...`, and triggers from `dc_...` to `ti_...`. Keep both until a user is switched.
-- **Arguments are renamed.** `teamId` becomes `team_id`, and the account moves out of `configuredProps` into `connectedAccountId`.
-- **Tool calls need a version.** `after-composio/setup.mjs` stores the Linear toolkit version it found, and the receiver pins it on every call.
-- **Failures arrive two ways.** A bad argument returns `successful: false`. A missing version or a user that does not own the account throws.
+- **Arguments are renamed.** `teamId` becomes `team_id`, and the account moves out of `configuredProps` into the session.
+- **Calls go through a session.** `sessionFor` in `after-composio/client.mjs` opens one for the route's user and pins the accounts picked at setup, so a user with two Linear accounts still gets the right one. The session also picks the toolkit version, so there is nothing to pin.
+- **Failures arrive two ways.** A failed tool call returns `resultType: "failed"` with the reason in `error`, and does not throw. Pinning an account that belongs to another user throws when the session is created.
 - **The event payload is different.** Pipedream forwards GitHub's webhook body (`issue.title`, `issue.body`). Composio sends its own shape (`data.title`, `data.description`).
 - **Keep the action filter.** `GITHUB_ISSUE_ADDED_EVENT` also fires when an issue is reopened, with `data.action` set to `"reopened"`. Without the check, every reopen creates another Linear issue.
 - **One webhook URL and secret for the whole project.** Route events by `metadata.trigger_id`, not by URL.
