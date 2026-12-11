@@ -1,0 +1,25 @@
+{
+  "name": "migrate-pipedream-connect-to-composio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GitHub issues to Linear: the same app on Pipedream Connect (before) and Composio (after)",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "before:connect": "node --env-file=.env before-pipedream/connect.mjs",
+    "before:setup": "node --env-file=.env before-pipedream/setup.mjs",
+    "before:start": "node --env-file=.env before-pipedream/server.mjs",
+    "after:connect": "node --env-file=.env after-composio/connect.mjs",
+    "after:webhook": "node --env-file=.env after-composio/webhook.mjs",
+    "after:setup": "node --env-file=.env after-composio/setup.mjs",
+    "after:start": "node --env-file=.env after-composio/server.mjs",
+    "after:reconcile": "node --env-file=.env after-composio/reconcile.mjs",
+    "switch": "node provider.mjs"
+  },
+  "dependencies": {
+    "@composio/core": "0.34.0",
+    "@pipedream/sdk": "3.4.0"
+  }
+}
