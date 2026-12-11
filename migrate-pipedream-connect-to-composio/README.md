@@ -100,6 +100,7 @@ Route `/webhooks/pipedream` and `/webhooks/composio` on your public URL to the t
 - **Tool calls need a version.** `after-composio/setup.mjs` stores the Linear toolkit version it found, and the receiver pins it on every call.
 - **Failures arrive two ways.** A bad argument returns `successful: false`. A missing version or a user that does not own the account throws.
 - **The event payload is different.** Pipedream forwards GitHub's webhook body (`issue.title`, `issue.body`). Composio sends its own shape (`data.title`, `data.description`).
+- **Keep the action filter.** `GITHUB_ISSUE_ADDED_EVENT` also fires when an issue is reopened, with `data.action` set to `"reopened"`. Without the check, every reopen creates another Linear issue.
 - **One webhook URL and secret for the whole project.** Route events by `metadata.trigger_id`, not by URL.
 - **No prop reload step.** Pipedream's GitHub trigger fails to deploy with a 422 unless you call `reloadProps` first.
 
@@ -117,6 +118,7 @@ Both versions were run against live GitHub and Linear accounts on December 11, 2
 | Receiver unreachable for 40 seconds | Composio did not redeliver. Pipedream did, about 25 seconds after it came back |
 | Reconciliation after those failures | Created the 3 missed issues, and nothing on a second run |
 | Reconciliation after a normal delivery | Created nothing |
+| Issue closed, then reopened | Composio sent nothing on close and one `reopened` event on reopen. The receiver ignored it |
 | `include_credentials` on Pipedream accounts | No credentials returned, for OAuth and API-key accounts, in development and production |
 
 Not tested: custom OAuth apps, and connections that expire or are revoked.

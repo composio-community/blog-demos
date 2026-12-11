@@ -55,6 +55,8 @@ createServer((req, res) => {
         if (!route || route.userId !== event.metadata.user_id) return send(202, { status: 'unknown_trigger' });
         // During a migration both platforms deliver this event. Act only once this user has been switched.
         if (activeProvider(route.userId) !== 'composio') return send(200, { status: 'ignored', reason: 'user_still_on_pipedream' });
+        // This trigger also fires when an issue is reopened (action "reopened"). Only new issues get a Linear issue.
+        if (event.data.action !== 'opened') return send(200, { status: 'ignored', action: event.data.action });
         if (seen.has(req.headers['webhook-id'])) return send(200, { status: 'duplicate' });
         seen.add(req.headers['webhook-id']);
 
