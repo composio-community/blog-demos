@@ -25,7 +25,7 @@ async function handle(route, event) {
     if (event.repository?.full_name !== route.repo) return { status: 'ignored', reason: 'not_this_repository' };
     if (event.action !== 'opened') return { status: 'ignored', action: event.action };
     // Claim the issue first, so a redelivery or the other platform cannot create it twice.
-    const key = issueKey(route.repo, event.issue.number);
+    const key = issueKey(route.externalUserId, route.repo, event.issue.number);
     if (!claim(key, 'pipedream')) return { status: 'already_processed' };
 
     try {

@@ -9,7 +9,8 @@ const FILE = new URL('./processed.local.json', import.meta.url);
 const load = () => (existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {});
 const save = (ledger) => writeFileSync(FILE, JSON.stringify(ledger, null, 2));
 
-export const issueKey = (repo, number) => `${repo}#${number}`;
+// Two customers can watch the same repository and each needs its own Linear issue, so the key includes the user.
+export const issueKey = (user, repo, number) => `${user}:${repo}#${number}`;
 
 export const has = (key) => key in load();
 

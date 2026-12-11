@@ -45,7 +45,7 @@ for (const [triggerId, route] of Object.entries(loadState())) {
 
     for (const issue of await issuesCreatedSince(route, since)) {
         summary.checked++;
-        const key = issueKey(route.repo, issue.number);
+        const key = issueKey(route.userId, route.repo, issue.number);
         if (has(key)) { summary.alreadyDone++; continue; }
         if (values['dry-run']) { summary.created.push(`#${issue.number} (dry run, nothing created)`); continue; }
         if (!claim(key, 'reconcile')) { summary.alreadyDone++; continue; } // a receiver claimed it in the meantime

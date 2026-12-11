@@ -12,7 +12,7 @@ const seen = new Set(); // webhook-id values seen by this process, to answer red
 async function handle(route, issue) {
     // The payload is Composio's normalized event, not GitHub's webhook body.
     // Claim the issue first: Pipedream or the reconciliation job may already have handled it.
-    const key = issueKey(route.repo, issue.number);
+    const key = issueKey(route.userId, route.repo, issue.number);
     if (!claim(key, 'composio')) return { status: 'already_processed' };
     try {
         const linear = await createLinearIssue(route, { number: issue.number, title: issue.title, body: issue.description, url: issue.url });

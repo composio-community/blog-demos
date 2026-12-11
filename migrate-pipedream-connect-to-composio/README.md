@@ -15,7 +15,7 @@ The app: each customer connects GitHub and Linear, and every new GitHub issue in
 Three shared pieces make the migration safe:
 
 - `provider.mjs` holds the flag that decides which platform serves each user, so both can run side by side.
-- `ledger.mjs` records which GitHub issues already have a Linear issue. Both receivers claim an issue there before creating anything, so no issue is handled twice.
+- `ledger.mjs` records which GitHub issues already have a Linear issue for each user. Both receivers claim an issue there before creating anything, so no issue is handled twice.
 - `after-composio/reconcile.mjs` finds issues that never arrived as a webhook and creates them.
 
 For Pipedream *workflows*, see [migrate-pipedream-workflows-to-composio](../migrate-pipedream-workflows-to-composio).
@@ -92,6 +92,18 @@ npm run switch -- --user demo-user-1 --to composio    # or --to pipedream to rol
 
 Route `/webhooks/pipedream` and `/webhooks/composio` on your public URL to the two ports.
 
+## Serve more than one customer
+
+Run the connect and setup steps once per customer, each with its own `--user`. The switch, the Linear team and the ledger are all kept per user, so customers move to Composio one at a time, and two customers who watch the same repository each get their own Linear issue.
+
+```bash
+npm run after:setup -- --user customer-a --repo acme/app --team APP
+npm run after:setup -- --user customer-b --repo acme/app --team OPS   # the same repository
+npm run switch -- --user customer-a --to composio                     # customer-b stays on Pipedream
+```
+
+The Composio receiver also checks that each event's user ID matches the user who owns its trigger, and drops the event when they differ.
+
 ## What changes in your code
 
 - **Users reconnect.** Pipedream does not return stored credentials, so each user connects each app again through Composio.
@@ -106,7 +118,7 @@ Route `/webhooks/pipedream` and `/webhooks/composio` on your public URL to the t
 
 ## What was tested
 
-Both versions were run against live GitHub and Linear accounts on December 11, 2026, with `@pipedream/sdk` 3.4.0 and `@composio/core` 0.34.0, in Pipedream's development environment.
+Both versions were run against live GitHub and Linear accounts on December 11, 2026, with `@pipedream/sdk` 3.4.0 and `@composio/core` 0.34.0, in Pipedream's development environment. The multi-customer checks used two customers, each with its own repository and Linear team.
 
 | Check | Result |
 | --- | --- |
@@ -121,6 +133,11 @@ Both versions were run against live GitHub and Linear accounts on December 11, 2
 | Issue closed, then reopened | Composio sent nothing on close and one `reopened` event on reopen. The receiver ignored it |
 | Event from another trigger in the project | Answered `202`, Composio retried it 3 more times, like a failure. Answered `200`, it arrived once |
 | `include_credentials` on Pipedream accounts | No credentials returned, for OAuth and API-key accounts, in development and production |
+| Two customers on Composio, one new issue in each repository | Each Linear issue landed only in its own customer's team |
+| One customer on Pipedream and one on Composio, issues opened together | Each issue came once, from that customer's platform |
+| Two customers watching the same repository | Each got its own Linear issue |
+| Signed event with one customer's trigger ID and the other's user ID | Answered `unknown_trigger`, nothing written |
+| Composio receiver down while both customers had new issues | Composio gave up after 4 attempts each. Reconciliation created every missed issue in its own customer's team, and nothing on a second run |
 
 Not tested: custom OAuth apps, and connections that expire or are revoked.
 
@@ -128,7 +145,7 @@ Not tested: custom OAuth apps, and connections that expire or are revoked.
 
 This is a demonstration, not a production service.
 
-- Routes, the provider flag and the ledger live in local JSON files. Use your database, with a unique key on the ledger so two processes cannot claim the same issue.
+- Routes, the provider flag and the ledger live in local JSON files. Use your database, with a unique key on the ledger's user, repository and issue number so two processes cannot claim the same issue.
 - The reconciliation job is a script you run. Schedule it yourself.
 - A claim that is never completed, for example after a crash mid-call, stays in the ledger and blocks that issue. Check for stale claims.
 - Pipedream delivers a signed sample event after a deploy. The receiver ignores events from any repository other than the route's, a fix that has not been re-run against a live sample event.
