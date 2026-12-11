@@ -119,6 +119,7 @@ Both versions were run against live GitHub and Linear accounts on December 11, 2
 | Reconciliation after those failures | Created the 3 missed issues, and nothing on a second run |
 | Reconciliation after a normal delivery | Created nothing |
 | Issue closed, then reopened | Composio sent nothing on close and one `reopened` event on reopen. The receiver ignored it |
+| Event from another trigger in the project | Answered `202`, Composio retried it 3 more times, like a failure. Answered `200`, it arrived once |
 | `include_credentials` on Pipedream accounts | No credentials returned, for OAuth and API-key accounts, in development and production |
 
 Not tested: custom OAuth apps, and connections that expire or are revoked.

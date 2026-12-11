@@ -38,7 +38,9 @@ for (const [triggerId, route] of Object.entries(loadState())) {
     // Users still on Pipedream are that receiver's job.
     if (activeProvider(route.userId) !== 'composio') continue;
     // Never look further back than the moment this trigger was created, unless told to.
-    const since = new Date(values.since ?? route.createdAt).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const start = values.since ?? route.createdAt;
+    if (!start) throw new Error(`Route ${triggerId} has no createdAt. Run after:setup again, or pass --since.`);
+    const since = new Date(start).toISOString().replace(/\.\d{3}Z$/, 'Z');
     const summary = { trigger: triggerId, repo: route.repo, since, checked: 0, alreadyDone: 0, created: [] };
 
     for (const issue of await issuesCreatedSince(route, since)) {

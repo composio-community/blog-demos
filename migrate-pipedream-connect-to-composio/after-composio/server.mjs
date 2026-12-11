@@ -52,7 +52,8 @@ createServer((req, res) => {
 
         // Every trigger in the project arrives here, so find the route by trigger ID.
         const route = loadState()[event.metadata.trigger_id];
-        if (!route || route.userId !== event.metadata.user_id) return send(202, { status: 'unknown_trigger' });
+        // Answer 200 even here: Composio retried a 202 as a failed delivery.
+        if (!route || route.userId !== event.metadata.user_id) return send(200, { status: 'unknown_trigger' });
         // During a migration both platforms deliver this event. Act only once this user has been switched.
         if (activeProvider(route.userId) !== 'composio') return send(200, { status: 'ignored', reason: 'user_still_on_pipedream' });
         // This trigger also fires when an issue is reopened (action "reopened"). Only new issues get a Linear issue.
