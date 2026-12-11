@@ -17,7 +17,7 @@ async function handle(route, issue) {
     try {
         const linear = await createLinearIssue(route, { number: issue.number, title: issue.title, body: issue.description, url: issue.url });
         complete(key, linear.ticket_url);
-        return { status: 'created', linear };
+        return { status: 'created', linear: linear.ticket_url };
     } catch (error) {
         release(key); // let a retry or the reconciliation job try again
         throw error;
@@ -54,18 +54,21 @@ createServer((req, res) => {
         const route = loadState()[event.metadata.trigger_id];
         // Answer 200 even here: Composio retried a 202 as a failed delivery.
         if (!route || route.userId !== event.metadata.user_id) return send(200, { status: 'unknown_trigger' });
+        // One log line per delivery: who it was for, which issue, and what the receiver did.
+        const log = (outcome) => console.log(JSON.stringify({ user: route.userId, issue: event.data.number, ...outcome }));
+        const skip = (outcome) => { log(outcome); return send(200, outcome); };
+
         // During a migration both platforms deliver this event. Act only once this user has been switched.
-        if (activeProvider(route.userId) !== 'composio') return send(200, { status: 'ignored', reason: 'user_still_on_pipedream' });
+        if (activeProvider(route.userId) !== 'composio') return skip({ status: 'ignored', reason: 'user_still_on_pipedream' });
         // This trigger also fires when an issue is reopened (action "reopened"). Only new issues get a Linear issue.
-        if (event.data.action !== 'opened') return send(200, { status: 'ignored', action: event.data.action });
-        if (seen.has(req.headers['webhook-id'])) return send(200, { status: 'duplicate' });
+        if (event.data.action !== 'opened') return skip({ status: 'ignored', action: event.data.action });
+        if (seen.has(req.headers['webhook-id'])) return skip({ status: 'duplicate' });
         seen.add(req.headers['webhook-id']);
 
         // Composio expects a 2xx within 3 seconds, so acknowledge first and do the work after.
         send(200, { status: 'accepted' });
         try {
-            const outcome = await handle(route, event.data);
-            console.log(JSON.stringify({ trigger: event.metadata.trigger_id, ...outcome }));
+            log(await handle(route, event.data));
         } catch (error) {
             console.error(error);
         }
