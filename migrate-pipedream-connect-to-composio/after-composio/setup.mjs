@@ -5,7 +5,7 @@
 // The webhook URL is not passed here. Composio delivers every trigger in the project to one
 // subscription, registered once with composio.triggers.setWebhookSubscription({ webhookUrl }).
 import { parseArgs } from 'node:util';
-import { composio, loadState, saveState } from './client.mjs';
+import { composio, loadState, saveState, sessionFor } from './client.mjs';
 
 const { values } = parseArgs({ options: { user: { type: 'string' }, repo: { type: 'string' }, team: { type: 'string' } } });
 if (!values.user || !values.repo) throw new Error('--user and --repo are required');
@@ -18,10 +18,12 @@ const listed = await composio.connectedAccounts.list({ userIds: [userId], status
 for (const account of listed.items) accounts[account.toolkit.slug] = account.id;
 if (!accounts.github || !accounts.linear) throw new Error('Connect GitHub and Linear first (see connect.mjs)');
 
-// 2. Proxy execute: the same GraphQL query as before, sent with the user's Linear credentials.
-const teams = await composio.tools.proxyExecute({
-    connectedAccountId: accounts.linear,
-    endpoint: 'https://api.linear.app/graphql',
+// 2. Proxy execute through the user's session: the same GraphQL query as before, sent with their Linear credentials.
+const route = { userId, repo: values.repo, githubAccountId: accounts.github, linearAccountId: accounts.linear };
+const session = await sessionFor(route);
+const teams = await session.proxyExecute({
+    toolkit: 'linear',
+    endpoint: '/graphql',
     method: 'POST',
     body: { query: '{ teams { nodes { id key name } } }' }
 });
@@ -35,15 +37,12 @@ const trigger = await composio.triggers.create(userId, 'GITHUB_ISSUE_ADDED_EVENT
     triggerConfig: { owner, repo }
 });
 
-// 4. Remember the route, and pin the Linear toolkit version the tool calls will use.
-const createIssue = await composio.tools.getRawComposioToolBySlug('LINEAR_CREATE_LINEAR_ISSUE');
+// 4. Remember the route. Sessions pick the toolkit version, so there is none to store.
 const state = loadState();
 state[trigger.triggerId] = {
-    userId, repo: values.repo,
-    githubAccountId: accounts.github, linearAccountId: accounts.linear,
-    linearTeamId: team.id, linearVersion: createIssue.version,
+    ...route,
+    linearTeamId: team.id,
     createdAt: new Date().toISOString() // the reconciliation job never looks further back than this
 };
 saveState(state);
-console.log(JSON.stringify({ trigger: trigger.triggerId, repo: values.repo, linearTeam: `${team.key} (${team.name})`,
-    linearVersion: createIssue.version, accounts }, null, 2));
+console.log(JSON.stringify({ trigger: trigger.triggerId, repo: values.repo, linearTeam: `${team.key} (${team.name})`, accounts }, null, 2));
